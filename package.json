@@ -1,0 +1,38 @@
+{
+  "name": "ranking-atlas-ch",
+  "version": "1.0.0",
+  "description": "Interactive data visualization platform for canton-level statistics in Switzerland.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "keywords": [
+    "nextjs",
+    "typescript",
+    "tailwindcss",
+    "maplibre-gl",
+    "switzerland",
+    "data-visualization"
+  ],
+  "author": "Ralph Aeschimann",
+  "license": "MIT",
+  "dependencies": {
+    "next": "^15.4.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "maplibre-gl": "^5.6.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "@types/react": "^19.1.8",
+    "@types/node": "^24.1.0",
+    "tailwindcss": "^4.1.11",
+    "postcss": "^8.5.6",
+    "autoprefixer": "^10.4.21",
+    "eslint": "^9.31.0",
+    "eslint-config-next": "^15.4.2"
+  }
+} 
