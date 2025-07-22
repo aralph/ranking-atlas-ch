@@ -15,46 +15,85 @@ export default function Map() {
     });
 
     map.on('load', () => {
+      // 🔹 Add source for canton shapes
       map.addSource('cantons', {
         type: 'geojson',
         data: '/data/cantons.geojson',
       });
 
-      map.addLayer({
-        id: 'cantons-fill',
-        type: 'fill',
-        source: 'cantons',
-        paint: {
-          'fill-color': '#3b82f6',
-          'fill-opacity': 0.4,
-        },
-      });
+      // 🔹 Load crime data JSON and use it to color cantons
+      fetch('/data/crime-per-canton-mock.json')
+        .then((res) => res.json())
+        .then((crimeData) => {
+          const source = map.getSource('cantons') as maplibregl.GeoJSONSource;
+          const data = (source as any)._data as GeoJSON.FeatureCollection;
 
-      map.addLayer({
-        id: 'cantons-outline',
-        type: 'line',
-        source: 'cantons',
-        paint: {
-          'line-color': '#1e40af',
-          'line-width': 1,
-        },
-      });
+          console.log('Logging data:', data);
+          console.log('Logging data.features:', data.features);
 
-      map.on('mousemove', 'cantons-fill', (e) => {
-        map.getCanvas().style.cursor = 'pointer';
-        const name = e.features?.[0]?.properties?.name;
-        if (name) {
-          popupRef.current
-            .setLngLat(e.lngLat)
-            .setHTML(`<strong>${name}</strong>`)
-            .addTo(map);
-        }
-      });
+          if (data && Array.isArray(data.features)) {
+            data.features.forEach((f) => {
+              // GeoJSON stores canton abbreviation in 'id'
+              // Example: "properties":{"name":"Thurgau"},"id":"TG"
+              const canton_abbreviation = f.properties?.['id']; 
+              f.properties = {
+                ...f.properties,
+                crime_rate: crimeData[canton_abbreviation] || 0,
+              };
+            });
+          } else {
+            console.error('GeoJSON data is invalid:', data);
+          }
 
-      map.on('mouseleave', 'cantons-fill', () => {
-        map.getCanvas().style.cursor = '';
-        popupRef.current.remove();
-      });
+
+          source.setData(data);
+
+          // 🔹 Fill layer based on crime_rate
+          map.addLayer({
+            id: 'cantons-fill',
+            type: 'fill',
+            source: 'cantons',
+            paint: {
+              'fill-color': [
+                'interpolate',
+                ['linear'],
+                ['get', 'crime_rate'],
+                200, '#cfe8f3',
+                400, '#7fcdbb',
+                600, '#41b6c4',
+                800, '#1d91c0',
+                1000, '#0c2c84',
+              ],
+              'fill-opacity': 0.7,
+            },
+          });
+
+          map.addLayer({
+            id: 'cantons-outline',
+            type: 'line',
+            source: 'cantons',
+            paint: {
+              'line-color': '#1e40af',
+              'line-width': 1,
+            },
+          });
+
+          // 🔹 Hover tooltip
+          map.on('mousemove', 'cantons-fill', (e) => {
+            map.getCanvas().style.cursor = 'pointer';
+            const name = e.features?.[0]?.properties?.name;
+            const rate = e.features?.[0]?.properties?.crime_rate;
+            popupRef.current
+              .setLngLat(e.lngLat)
+              .setHTML(`<strong>${name}</strong><br>${rate} per 100k`)
+              .addTo(map);
+          });
+
+          map.on('mouseleave', 'cantons-fill', () => {
+            map.getCanvas().style.cursor = '';
+            popupRef.current.remove();
+          });
+        });
     });
 
     return () => map.remove();
